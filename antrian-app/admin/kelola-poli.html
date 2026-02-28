@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kelola Poli — AntrianKu</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+</head>
+
+<body>
+    <div class="app-layout">
+        <aside id="sidebar" class="sidebar"></aside>
+        <main class="main-content">
+            <div class="page-header">
+                <h1>🏥 Kelola Poli</h1>
+                <p>Tambah, edit, dan hapus data poli</p>
+            </div>
+            <div class="toolbar">
+                <div class="search-box"><span class="search-icon">🔍</span><input type="text" id="searchPoli"
+                        placeholder="Cari poli..." oninput="renderTable()"></div>
+                <button class="btn btn-primary" onclick="openAdd()">+ Tambah Poli</button>
+            </div>
+            <div class="card p-0">
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Kode</th>
+                                <th>Nama Poli</th>
+                                <th>Status</th>
+                                <th>Jumlah Dokter</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="poli-table"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+    <div id="modal-poli" class="modal-overlay" onclick="if(event.target===this)Utils.closeModal('modal-poli')">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="modal-title">Tambah Poli</h3><button class="modal-close"
+                    onclick="Utils.closeModal('modal-poli')">✕</button>
+            </div>
+            <div class="modal-body">
+                <form id="poliForm" onsubmit="return savePoli(event)">
+                    <input type="hidden" id="poli-id">
+                    <div class="form-group"><label>Nama Poli</label><input type="text" id="poli-nama"
+                            class="form-control" placeholder="contoh: Poli Umum" required></div>
+                    <div class="form-row">
+                        <div class="form-group"><label>Kode Poli</label><input type="text" id="poli-kode"
+                                class="form-control" placeholder="contoh: U" maxlength="5" required></div>
+                        <div class="form-group"><label>Status</label><select id="poli-status" class="form-control">
+                                <option value="aktif">Aktif</option>
+                                <option value="nonaktif">Nonaktif</option>
+                            </select></div>
+                    </div>
+                    <div class="modal-footer" style="padding:16px 0 0;border:none;"><button type="button"
+                            class="btn btn-secondary" onclick="Utils.closeModal('modal-poli')">Batal</button><button
+                            type="submit" class="btn btn-primary">Simpan</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <script src="../js/utils.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/dashboard.js"></script>
+    <script>
+        Auth.requireAuth(['admin']); Auth.renderSidebar('admin-poli'); renderTable();
+        function renderTable() {
+            const q = (document.getElementById('searchPoli').value || '').toLowerCase();
+            const poli = Dashboard.loadPoli().filter(p => !q || p.nama_poli.toLowerCase().includes(q) || p.kode_poli.toLowerCase().includes(q));
+            const dokter = Utils.get('dokter');
+            document.getElementById('poli-table').innerHTML = poli.map(p => {
+                const dc = dokter.filter(d => d.poli_id === p.id).length;
+                return `<tr><td><strong>${p.kode_poli}</strong></td><td>${p.nama_poli}</td><td><span class="badge badge-${p.status}">${p.status}</span></td><td>${dc} dokter</td>
+        <td><div class="btn-group"><button class="btn btn-sm btn-secondary" onclick="openEdit('${p.id}')">✏️ Edit</button><button class="btn btn-sm btn-danger" onclick="hapus('${p.id}')">🗑️</button></div></td></tr>`;
+            }).join('') || '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-secondary)">Belum ada data poli</td></tr>';
+        }
+        function openAdd() { document.getElementById('modal-title').textContent = 'Tambah Poli'; document.getElementById('poliForm').reset(); document.getElementById('poli-id').value = ''; Utils.openModal('modal-poli'); }
+        function openEdit(id) { const p = Utils.findPoli(id); if (!p) return; document.getElementById('modal-title').textContent = 'Edit Poli'; document.getElementById('poli-id').value = p.id; document.getElementById('poli-nama').value = p.nama_poli; document.getElementById('poli-kode').value = p.kode_poli; document.getElementById('poli-status').value = p.status; Utils.openModal('modal-poli'); }
+        function savePoli(e) { e.preventDefault(); Dashboard.savePoli({ id: document.getElementById('poli-id').value || undefined, nama_poli: document.getElementById('poli-nama').value, kode_poli: document.getElementById('poli-kode').value.toUpperCase(), status: document.getElementById('poli-status').value }); Utils.closeModal('modal-poli'); renderTable(); Utils.showToast('Data poli berhasil disimpan', 'success'); return false; }
+        function hapus(id) { if (confirm('Yakin hapus poli ini?')) { Dashboard.deletePoli(id); renderTable(); Utils.showToast('Poli dihapus', 'danger'); } }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan Harian — AntrianKu</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+</head>
+
+<body>
+    <div class="app-layout">
+        <aside id="sidebar" class="sidebar"></aside>
+        <main class="main-content">
+            <div class="page-header">
+                <h1>📋 Laporan Harian</h1>
+                <p>Rekap antrian per tanggal dan poli</p>
+            </div>
+            <div class="report-filters">
+                <div class="form-group" style="margin:0"><label style="font-size:0.78rem">Tanggal</label><input
+                        type="date" id="filter-date" class="form-control" onchange="loadReport()"></div>
+                <div class="form-group" style="margin:0"><label style="font-size:0.78rem">Poli</label><select
+                        id="filter-poli" class="form-control" onchange="loadReport()">
+                        <option value="">Semua Poli</option>
+                    </select></div>
+            </div>
+            <div id="report-summary" class="report-summary"></div>
+            <div class="card p-0">
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nomor</th>
+                                <th>Pasien</th>
+                                <th>Poli</th>
+                                <th>Daftar</th>
+                                <th>Panggil</th>
+                                <th>Selesai</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="report-table"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="../js/utils.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/antrian.js"></script>
+    <script src="../js/dashboard.js"></script>
+    <script>
+        Auth.requireAuth(['admin']); Auth.renderSidebar('admin-laporan');
+        document.getElementById('filter-date').value = Utils.today();
+        document.getElementById('filter-poli').innerHTML = '<option value="">Semua Poli</option>' + Utils.get('poli').map(p => `<option value="${p.id}">${p.nama_poli}</option>`).join('');
+        loadReport();
+        function loadReport() {
+            const tgl = document.getElementById('filter-date').value || Utils.today();
+            const poliId = document.getElementById('filter-poli').value || undefined;
+            const report = Dashboard.getReport(tgl, poliId);
+            document.getElementById('report-summary').innerHTML = `
+        <div class="report-item"><div class="report-value">${report.total}</div><div class="report-label">Total Antrian</div></div>
+        <div class="report-item"><div class="report-value" style="color:var(--success)">${report.selesai}</div><div class="report-label">Selesai</div></div>
+        <div class="report-item"><div class="report-value" style="color:var(--danger)">${report.antrian.filter(a => a.status === 'batal').length}</div><div class="report-label">Batal</div></div>
+        <div class="report-item"><div class="report-value" style="color:var(--warning)">${report.antrian.filter(a => a.status === 'menunggu').length}</div><div class="report-label">Menunggu</div></div>
+      `;
+            document.getElementById('report-table').innerHTML = report.antrian.map(a => {
+                const pas = Utils.findPasien(a.pasien_id); const pol = Utils.findPoli(a.poli_id);
+                return `<tr><td><strong>${a.nomor}</strong></td><td>${pas?.nama || '-'}</td><td>${pol?.nama_poli || '-'}</td><td>${a.waktu_daftar || '-'}</td><td>${a.waktu_panggil || '-'}</td><td>${a.waktu_selesai || '-'}</td><td><span class="badge badge-${a.status}">${a.status}</span></td></tr>`;
+            }).join('') || '<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-secondary)">Tidak ada data antrian</td></tr>';
+        }
+    </script>
+</body>
+
+</html>

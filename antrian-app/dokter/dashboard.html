@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Dokter — AntrianKu</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+</head>
+
+<body>
+    <div class="app-layout">
+        <aside id="sidebar" class="sidebar"></aside>
+        <main class="main-content">
+            <div class="page-header">
+                <h1>👨‍⚕️ Dashboard Dokter</h1>
+                <p id="welcome-msg"></p>
+            </div>
+            <div id="stats" class="stats-grid"></div>
+            <div class="card">
+                <div class="card-header">
+                    <h3>Pasien Menunggu</h3><button class="btn btn-primary btn-sm" onclick="panggilNext()">📢 Panggil
+                        Berikutnya</button>
+                </div>
+                <div id="waiting-list"></div>
+            </div>
+            <div class="card mt-24">
+                <div class="card-header">
+                    <h3>Sedang Dilayani</h3>
+                </div>
+                <div id="current-patient"></div>
+            </div>
+        </main>
+    </div>
+    <script src="../js/utils.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/antrian.js"></script>
+    <script src="../js/dashboard.js"></script>
+    <script>
+        const user = Auth.requireAuth(['dokter']);
+        let dokterData = null;
+        if (user) {
+            Auth.renderSidebar('dokter-dashboard');
+            dokterData = Auth.getDokterForUser(user.id);
+            document.getElementById('welcome-msg').textContent = 'Selamat datang, ' + user.nama + (dokterData ? ' — ' + (Utils.findPoli(dokterData.poli_id)?.nama_poli || '') : '');
+            render(); setInterval(render, 5000);
+        }
+        function render() {
+            if (!dokterData) return;
+            const stats = Antrian.getStatsToday(dokterData.poli_id);
+            document.getElementById('stats').innerHTML = `
+        <div class="stat-card"><div class="stat-icon amber">⏳</div><div><div class="stat-value">${stats.menunggu}</div><div class="stat-label">Menunggu</div></div></div>
+        <div class="stat-card"><div class="stat-icon blue">📢</div><div><div class="stat-value">${stats.dipanggil + stats.dilayani}</div><div class="stat-label">Dilayani</div></div></div>
+        <div class="stat-card"><div class="stat-icon green">✅</div><div><div class="stat-value">${stats.selesai}</div><div class="stat-label">Selesai</div></div></div>
+      `;
+            const waiting = Antrian.getByStatus('menunggu', dokterData.poli_id);
+            document.getElementById('waiting-list').innerHTML = waiting.map(w => {
+                const pas = Utils.findPasien(w.pasien_id);
+                return `<div class="patient-card"><div class="patient-number">${w.nomor}</div><div class="patient-info"><div class="patient-name">${pas?.nama || '-'}</div><div class="patient-meta">Daftar: ${w.waktu_daftar}</div></div><div class="patient-actions"><button class="btn btn-sm btn-primary" onclick="panggil('${w.id}')">Panggil</button></div></div>`;
+            }).join('') || '<div class="empty-state"><div class="empty-icon">🎉</div><p>Tidak ada pasien menunggu</p></div>';
+            const current = Antrian.getCurrentCalled(dokterData.poli_id);
+            document.getElementById('current-patient').innerHTML = current.map(c => {
+                const pas = Utils.findPasien(c.pasien_id);
+                return `<div class="patient-card" style="border-left:4px solid var(--primary)"><div class="patient-number">${c.nomor}</div><div class="patient-info"><div class="patient-name">${pas?.nama || '-'}</div><div class="patient-meta">Dipanggil: ${c.waktu_panggil || '-'}</div></div><div class="patient-actions"><button class="btn btn-sm btn-success" onclick="selesai('${c.id}')">✅ Selesai</button></div></div>`;
+            }).join('') || '<div style="padding:20px;text-align:center;color:var(--text-secondary)">Belum ada pasien dipanggil</div>';
+        }
+        function panggilNext() { if (!dokterData) return; const r = Antrian.panggilNext(dokterData.poli_id); if (r.success) { Utils.showToast('Memanggil ' + r.antrian.nomor); render(); } else Utils.showToast(r.message, 'warning'); }
+        function panggil(id) { Antrian.mulaiLayani(id); const all = Utils.get('antrian'), item = all.find(a => a.id === id); if (item) { item.status = 'dipanggil'; item.waktu_panggil = Utils.now(); Utils.set('antrian', all); } Utils.showToast('Pasien dipanggil'); render(); }
+        function selesai(id) { Antrian.selesai(id); Utils.showToast('Pasien selesai dilayani', 'success'); render(); }
+    </script>
+</body>
+
+</html>

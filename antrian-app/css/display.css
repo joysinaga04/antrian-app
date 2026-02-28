@@ -1,0 +1,290 @@
+/* ============================================
+   Display Monitor — 1 Card Per Poli
+   ============================================ */
+
+.display-page {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #0f172a, #1e293b);
+    color: #fff;
+    overflow: hidden;
+    font-family: 'Inter', sans-serif
+}
+
+/* --- Header --- */
+.display-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 40px;
+    border-bottom: 1px solid rgba(255, 255, 255, .08)
+}
+
+.display-header .display-title {
+    display: flex;
+    align-items: center;
+    gap: 16px
+}
+
+.display-header .display-logo {
+    width: 48px;
+    height: 48px;
+    background: linear-gradient(135deg, #0284c7, #0ea5e9);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem
+}
+
+.display-header h1 {
+    color: #fff;
+    font-size: 1.4rem;
+    font-weight: 700
+}
+
+.display-header .display-subtitle {
+    color: #94a3b8;
+    font-size: .85rem
+}
+
+.display-header .display-clock {
+    text-align: right
+}
+
+.display-header .clock-time {
+    font-size: 2rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums
+}
+
+.display-header .clock-date {
+    color: #94a3b8;
+    font-size: .9rem
+}
+
+/* --- Main Grid — auto fills based on poli count --- */
+.display-main {
+    display: grid;
+    gap: 24px;
+    padding: 24px 40px;
+    min-height: calc(100vh - 140px);
+    align-content: start
+}
+
+/* --- Poli Monitor Card --- */
+.poli-monitor-card {
+    background: rgba(255, 255, 255, .04);
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, .08);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: box-shadow .3s ease
+}
+
+.poli-monitor-card:hover {
+    box-shadow: 0 0 30px var(--accent-glow, rgba(56, 189, 248, .15))
+}
+
+/* Card Header */
+.pmc-header {
+    padding: 16px 24px;
+    border-bottom: 1px solid rgba(255, 255, 255, .06);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--accent-bg, rgba(56, 189, 248, .06))
+}
+
+.pmc-header h3 {
+    color: var(--accent, #38bdf8);
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 0
+}
+
+.pmc-badge {
+    background: rgba(255, 255, 255, .08);
+    padding: 4px 14px;
+    border-radius: 9999px;
+    font-size: .78rem;
+    color: #cbd5e1;
+    font-weight: 500
+}
+
+/* Now Serving Area */
+.pmc-serving {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 20px;
+    flex: 1;
+    min-height: 180px
+}
+
+.pmc-label {
+    font-size: .85rem;
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    color: var(--accent, #38bdf8);
+    font-weight: 700;
+    margin-bottom: 8px
+}
+
+.pmc-number {
+    font-size: 5rem;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--accent, #38bdf8);
+    transition: all .3s ease
+}
+
+.pmc-number.active {
+    animation: numberPulse 2s ease-in-out infinite;
+    text-shadow: 0 0 40px var(--accent-glow, rgba(56, 189, 248, .4))
+}
+
+.pmc-number.idle {
+    font-size: 3rem;
+    color: #475569
+}
+
+.pmc-name {
+    font-size: 1rem;
+    color: #5eead4;
+    margin-top: 8px;
+    font-weight: 600
+}
+
+.pmc-name.idle-text {
+    color: #64748b;
+    font-weight: 400;
+    font-size: .85rem
+}
+
+@keyframes numberPulse {
+    0%, 100% { transform: scale(1) }
+    50% { transform: scale(1.04) }
+}
+
+/* Queue List */
+.pmc-queue {
+    border-top: 1px solid rgba(255, 255, 255, .06);
+    padding: 8px 12px;
+    max-height: 200px;
+    overflow-y: auto
+}
+
+.pmc-queue-row {
+    display: flex;
+    align-items: center;
+    padding: 8px 12px;
+    border-radius: 8px;
+    margin-bottom: 2px
+}
+
+.pmc-queue-row:nth-child(odd) {
+    background: rgba(255, 255, 255, .02)
+}
+
+.pmc-qnum {
+    font-size: 1.1rem;
+    font-weight: 800;
+    min-width: 70px;
+    color: var(--accent, #38bdf8)
+}
+
+.pmc-qname {
+    flex: 1;
+    font-size: .82rem;
+    color: #94a3b8
+}
+
+.pmc-qstatus {
+    font-size: .72rem;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    font-weight: 600;
+    background: rgba(245, 158, 11, .15);
+    color: #fbbf24
+}
+
+.pmc-empty {
+    padding: 14px;
+    text-align: center;
+    color: #64748b;
+    font-size: .82rem
+}
+
+.pmc-more {
+    padding: 6px 12px;
+    text-align: center;
+    color: #64748b;
+    font-size: .75rem;
+    font-style: italic
+}
+
+/* --- Ticker --- */
+.display-ticker {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #0284c7;
+    padding: 12px 0;
+    overflow: hidden
+}
+
+.display-ticker .ticker-text {
+    display: inline-block;
+    white-space: nowrap;
+    animation: ticker 20s linear infinite;
+    font-size: .95rem;
+    font-weight: 500
+}
+
+@keyframes ticker {
+    0% { transform: translateX(100vw) }
+    100% { transform: translateX(-100%) }
+}
+
+/* --- Responsive --- */
+@media(max-width:1024px) {
+    .display-main {
+        grid-template-columns: repeat(2, 1fr) !important;
+        padding: 16px
+    }
+
+    .pmc-number {
+        font-size: 3.5rem
+    }
+
+    .pmc-serving {
+        min-height: 140px;
+        padding: 20px 16px
+    }
+}
+
+@media(max-width:768px) {
+    .display-main {
+        grid-template-columns: 1fr !important;
+        padding: 12px
+    }
+
+    .display-header {
+        padding: 14px 20px
+    }
+
+    .display-header h1 {
+        font-size: 1.1rem
+    }
+
+    .display-header .clock-time {
+        font-size: 1.3rem
+    }
+
+    .pmc-number {
+        font-size: 3rem
+    }
+}

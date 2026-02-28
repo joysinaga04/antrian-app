@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Admin — AntrianKu</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+</head>
+
+<body>
+    <div class="app-layout">
+        <aside id="sidebar" class="sidebar"></aside>
+        <main class="main-content">
+            <div class="page-header">
+                <h1>📊 Dashboard</h1>
+                <p>Ringkasan antrian hari ini — <span id="today-date"></span></p>
+            </div>
+            <div id="stats" class="stats-grid"></div>
+            <div class="page-header" style="margin-top:12px;">
+                <h2>Antrian Per Poli</h2>
+            </div>
+            <div id="poli-cards" class="poli-grid"></div>
+            <div class="card mt-24">
+                <div class="card-header">
+                    <h3>Antrian Terbaru Hari Ini</h3>
+                </div>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nomor</th>
+                                <th>Pasien</th>
+                                <th>Poli</th>
+                                <th>Waktu Daftar</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recent-table"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="../js/utils.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/antrian.js"></script>
+    <script src="../js/dashboard.js"></script>
+    <script>
+        const user = Auth.requireAuth(['admin']);
+        if (user) {
+            Auth.renderSidebar('admin-dashboard');
+            document.getElementById('today-date').textContent = Utils.formatDate(Utils.today());
+            loadDashboard();
+        }
+        function loadDashboard() {
+            const stats = Antrian.getStatsToday();
+            document.getElementById('stats').innerHTML = `
+        <div class="stat-card"><div class="stat-icon blue">👥</div><div><div class="stat-value">${stats.total}</div><div class="stat-label">Total Antrian</div></div></div>
+        <div class="stat-card"><div class="stat-icon amber">⏳</div><div><div class="stat-value">${stats.menunggu}</div><div class="stat-label">Menunggu</div></div></div>
+        <div class="stat-card"><div class="stat-icon teal">📢</div><div><div class="stat-value">${stats.dipanggil + stats.dilayani}</div><div class="stat-label">Dilayani</div></div></div>
+        <div class="stat-card"><div class="stat-icon green">✅</div><div><div class="stat-value">${stats.selesai}</div><div class="stat-label">Selesai</div></div></div>
+      `;
+            const poliList = Utils.get('poli').filter(p => p.status === 'aktif');
+            document.getElementById('poli-cards').innerHTML = poliList.map(p => {
+                const s = Antrian.getStatsToday(p.id);
+                return `<div class="poli-card"><div class="poli-name">${p.nama_poli} <span class="badge badge-aktif">${p.kode_poli}</span></div>
+          <div class="poli-stats">
+            <div class="poli-stat"><div class="poli-stat-value">${s.menunggu}</div><div class="poli-stat-label">Menunggu</div></div>
+            <div class="poli-stat"><div class="poli-stat-value" style="color:var(--secondary)">${s.dipanggil + s.dilayani}</div><div class="poli-stat-label">Dilayani</div></div>
+            <div class="poli-stat"><div class="poli-stat-value" style="color:var(--success)">${s.selesai}</div><div class="poli-stat-label">Selesai</div></div>
+          </div></div>`;
+            }).join('');
+            const recent = Antrian.getByTanggal(Utils.today()).slice(-10).reverse();
+            document.getElementById('recent-table').innerHTML = recent.map(a => {
+                const pas = Utils.findPasien(a.pasien_id);
+                const pol = Utils.findPoli(a.poli_id);
+                return `<tr><td><strong>${a.nomor}</strong></td><td>${pas?.nama || '-'}</td><td>${pol?.nama_poli || '-'}</td><td>${a.waktu_daftar}</td><td><span class="badge badge-${a.status}">${a.status}</span></td></tr>`;
+            }).join('') || '<tr><td colspan="5" class="text-center text-secondary" style="padding:24px">Belum ada antrian hari ini</td></tr>';
+        }
+    </script>
+</body>
+
+</html>

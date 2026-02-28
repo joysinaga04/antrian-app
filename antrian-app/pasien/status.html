@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Status Antrian — AntrianKu</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+    <nav id="topnav" class="topnav"></nav>
+    <div style="max-width:700px;margin:40px auto;padding:0 20px;">
+        <div class="page-header text-center">
+            <h1>📊 Cek Status Antrian</h1>
+            <p>Lihat posisi antrian Anda saat ini</p>
+        </div>
+        <div class="card mb-24">
+            <div class="form-group"><label>Masukkan Nomor Antrian</label>
+                <div class="d-flex gap-8"><input type="text" id="search-nomor" class="form-control"
+                        placeholder="contoh: U-003"><button class="btn btn-primary"
+                        onclick="cariAntrian()">Cari</button></div>
+            </div>
+        </div>
+        <div id="result"></div>
+        <div class="card mt-24">
+            <div class="card-header">
+                <h3>Antrian Berjalan Hari Ini</h3>
+            </div>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nomor</th>
+                            <th>Poli</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="live-table"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <script src="../js/utils.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/antrian.js"></script>
+    <script>
+        Auth.renderTopNav('pasien-status'); loadLive(); setInterval(loadLive, 5000);
+        function cariAntrian() {
+            const nomor = document.getElementById('search-nomor').value.toUpperCase().trim();
+            const all = Antrian.getByTanggal(Utils.today());
+            const found = all.find(a => a.nomor === nomor);
+            if (found) {
+                const poli = Utils.findPoli(found.poli_id);
+                const pos = all.filter(a => a.poli_id === found.poli_id && a.status === 'menunggu').findIndex(a => a.nomor === nomor) + 1;
+                document.getElementById('result').innerHTML = `<div class="queue-ticket animate-slide-up" style="margin-bottom:24px">
+          <div class="ticket-label">Nomor Antrian</div><div class="ticket-number">${found.nomor}</div>
+          <div class="ticket-poli">${poli ? poli.nama_poli : ''}</div>
+          <div style="margin-top:12px"><span class="badge badge-${found.status}" style="font-size:0.9rem;padding:6px 16px">${found.status.toUpperCase()}</span></div>
+          ${found.status === 'menunggu' ? `<div style="margin-top:12px;font-size:0.9rem;color:var(--text-secondary)">Posisi ke-<strong>${pos}</strong> dalam antrian</div>` : ''}
+        </div>`;
+            } else {
+                document.getElementById('result').innerHTML = '<div class="card" style="text-align:center;color:var(--danger)">Nomor antrian tidak ditemukan untuk hari ini</div>';
+            }
+        }
+        function loadLive() {
+            const all = Antrian.getByTanggal(Utils.today()).filter(a => a.status !== 'batal');
+            document.getElementById('live-table').innerHTML = all.map(a => {
+                const poli = Utils.findPoli(a.poli_id);
+                return `<tr><td><strong>${a.nomor}</strong></td><td>${poli ? poli.nama_poli : '-'}</td><td><span class="badge badge-${a.status}">${a.status}</span></td></tr>`;
+            }).join('') || '<tr><td colspan="3" style="text-align:center;padding:24px;color:var(--text-secondary)">Belum ada antrian</td></tr>';
+        }
+    </script>
+</body>
+
+</html>

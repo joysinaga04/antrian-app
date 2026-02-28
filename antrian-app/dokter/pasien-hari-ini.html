@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pasien Hari Ini — AntrianKu</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+</head>
+
+<body>
+    <div class="app-layout">
+        <aside id="sidebar" class="sidebar"></aside>
+        <main class="main-content">
+            <div class="page-header">
+                <h1>👥 Daftar Pasien Hari Ini</h1>
+                <p id="subtitle"></p>
+            </div>
+            <div class="card p-0">
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>No. Antrian</th>
+                                <th>Nama Pasien</th>
+                                <th>NIK</th>
+                                <th>Waktu Daftar</th>
+                                <th>Status</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pasien-table"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="../js/utils.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/antrian.js"></script>
+    <script src="../js/dashboard.js"></script>
+    <script>
+        const user = Auth.requireAuth(['dokter']);
+        if (user) {
+            Auth.renderSidebar('dokter-pasien');
+            const dok = Auth.getDokterForUser(user.id);
+            const poli = dok ? Utils.findPoli(dok.poli_id) : null;
+            document.getElementById('subtitle').textContent = (poli ? poli.nama_poli + ' — ' : '') + Utils.formatDate(Utils.today());
+            render();
+            function render() {
+                const list = dok ? Antrian.getByTanggal(Utils.today(), dok.poli_id) : [];
+                document.getElementById('pasien-table').innerHTML = list.map(a => {
+                    const pas = Utils.findPasien(a.pasien_id);
+                    let aksi = '';
+                    if (a.status === 'menunggu') aksi = `<button class="btn btn-sm btn-primary" onclick="panggil('${a.id}')">Panggil</button>`;
+                    else if (a.status === 'dipanggil' || a.status === 'dilayani') aksi = `<button class="btn btn-sm btn-success" onclick="selesai('${a.id}')">Selesai</button>`;
+                    return `<tr><td><strong>${a.nomor}</strong></td><td>${pas?.nama || '-'}</td><td>${pas?.nik || '-'}</td><td>${a.waktu_daftar}</td><td><span class="badge badge-${a.status}">${a.status}</span></td><td>${aksi}</td></tr>`;
+                }).join('') || '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-secondary)">Belum ada pasien hari ini</td></tr>';
+            }
+            window.panggil = function (id) { const all = Utils.get('antrian'), item = all.find(a => a.id === id); if (item) { item.status = 'dipanggil'; item.waktu_panggil = Utils.now(); Utils.set('antrian', all); Utils.showToast('Pasien dipanggil'); render(); } };
+            window.selesai = function (id) { Antrian.selesai(id); Utils.showToast('Pasien selesai dilayani', 'success'); render(); };
+        }
+    </script>
+</body>
+
+</html>

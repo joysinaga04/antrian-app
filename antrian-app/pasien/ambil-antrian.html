@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ambil Antrian — AntrianKu</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+    <nav id="topnav" class="topnav"></nav>
+    <div style="max-width:600px;margin:40px auto;padding:0 20px;">
+        <div class="page-header text-center">
+            <h1>🎫 Ambil Nomor Antrian</h1>
+            <p>Pilih poli dan dapatkan nomor antrian Anda</p>
+        </div>
+        <div id="active-ticket" class="hidden"></div>
+        <div id="form-section" class="card">
+            <form id="antrianForm" onsubmit="return ambilAntrian(event)">
+                <div class="form-group"><label>NIK</label><input type="text" id="nik" class="form-control"
+                        placeholder="Masukkan NIK (16 digit)" maxlength="16" required>
+                    <div class="form-text">Pastikan Anda sudah terdaftar. <a href="../register.html">Daftar di sini</a>
+                    </div>
+                </div>
+                <div class="form-group"><label>Pilih Poli Tujuan</label><select id="poli" class="form-control" required>
+                        <option value="">— Pilih Poli —</option>
+                    </select></div>
+                <button type="submit" class="btn btn-primary btn-block btn-lg">Ambil Nomor Antrian</button>
+            </form>
+        </div>
+    </div>
+    <script src="../js/utils.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/antrian.js"></script>
+    <script src="../js/dashboard.js"></script>
+    <script>
+        Auth.renderTopNav('pasien-antrian');
+        Utils.get('poli').filter(p => p.status === 'aktif').forEach(p => { document.getElementById('poli').innerHTML += `<option value="${p.id}">${p.nama_poli}</option>`; });
+        // Check if user has active ticket
+        checkActive();
+        function checkActive() {
+            const user = Auth.getCurrentUser();
+            if (!user || !user.id) return;
+            const u = Utils.get('users').find(x => x.id === user.id);
+            if (!u || !u.pasien_id) return;
+            const active = Antrian.getActive(u.pasien_id);
+            if (active) { showTicket(active); document.getElementById('form-section').classList.add('hidden'); }
+        }
+        function ambilAntrian(e) {
+            e.preventDefault();
+            const nik = document.getElementById('nik').value;
+            const poliId = document.getElementById('poli').value;
+            const pasien = Dashboard.findPasienByNik(nik);
+            if (!pasien) { Utils.showToast('NIK tidak terdaftar. Silakan daftar terlebih dahulu.', 'danger'); return false; }
+            const result = Antrian.ambilAntrian(pasien.id, poliId);
+            if (result.success) { showTicket(result.antrian); document.getElementById('form-section').classList.add('hidden'); Utils.showToast('Nomor antrian berhasil diambil!', 'success'); }
+            else Utils.showToast(result.message, 'warning');
+            return false;
+        }
+        function showTicket(a) {
+            const poli = Utils.findPoli(a.poli_id); const pas = Utils.findPasien(a.pasien_id);
+            document.getElementById('active-ticket').classList.remove('hidden');
+            document.getElementById('active-ticket').innerHTML = `<div class="queue-ticket animate-slide-up">
+        <div class="ticket-label">Nomor Antrian Anda</div>
+        <div class="ticket-number">${a.nomor}</div>
+        <div class="ticket-poli">${poli ? poli.nama_poli : ''}</div>
+        <div style="margin-top:12px"><span class="badge badge-${a.status}" style="font-size:0.85rem;padding:6px 16px;">${a.status.toUpperCase()}</span></div>
+        <div style="margin-top:16px;font-size:0.85rem;color:var(--text-secondary)">
+          <div>Nama: <strong>${pas ? pas.nama : ''}</strong></div>
+          <div>Tanggal: ${Utils.formatDate(a.tanggal)}</div>
+          <div>Waktu Daftar: ${a.waktu_daftar}</div>
+        </div>
+        <a href="status.html" class="btn btn-outline mt-16" style="margin-top:20px">Cek Status Antrian →</a>
+      </div>`;
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Riwayat Kunjungan — AntrianKu</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+</head>
+
+<body>
+    <nav id="topnav" class="topnav"></nav>
+    <div style="max-width:700px;margin:40px auto;padding:0 20px;">
+        <div class="page-header">
+            <h1>📜 Riwayat Kunjungan</h1>
+            <p>Cari riwayat kunjungan berdasarkan NIK</p>
+        </div>
+        <div class="card mb-24">
+            <div class="form-group"><label>NIK Pasien</label>
+                <div class="d-flex gap-8"><input type="text" id="nik" class="form-control"
+                        placeholder="Masukkan NIK 16 digit" maxlength="16"><button class="btn btn-primary"
+                        onclick="cari()">Cari</button></div>
+            </div>
+        </div>
+        <div id="result"></div>
+    </div>
+    <script src="../js/utils.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/antrian.js"></script>
+    <script src="../js/dashboard.js"></script>
+    <script>
+        Auth.renderTopNav('pasien-riwayat');
+        function cari() {
+            const nik = document.getElementById('nik').value.trim();
+            const pasien = Dashboard.findPasienByNik(nik);
+            if (!pasien) { document.getElementById('result').innerHTML = '<div class="card" style="text-align:center;color:var(--danger)">Pasien dengan NIK tersebut tidak ditemukan</div>'; return; }
+            const list = Antrian.getForPasien(pasien.id);
+            let html = `<div class="card mb-16"><div class="d-flex align-center gap-12"><div style="width:48px;height:48px;background:var(--primary-gradient);border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:1.1rem">${pasien.nama[0]}</div><div><strong>${pasien.nama}</strong><div style="font-size:0.8rem;color:var(--text-secondary)">NIK: ${pasien.nik} · HP: ${pasien.no_hp}</div></div></div></div>`;
+            if (list.length === 0) { html += '<div class="empty-state"><div class="empty-icon">📭</div><p>Belum ada riwayat kunjungan</p></div>'; }
+            else {
+                html += '<div class="timeline">';
+                list.forEach(a => {
+                    const poli = Utils.findPoli(a.poli_id);
+                    html += `<div class="timeline-item"><div class="timeline-date">${Utils.formatDate(a.tanggal)}</div><div class="timeline-content">
+            <div class="d-flex justify-between align-center"><strong>${a.nomor}</strong><span class="badge badge-${a.status}">${a.status}</span></div>
+            <div style="font-size:0.85rem;color:var(--text-secondary);margin-top:4px">${poli ? poli.nama_poli : '-'} · Daftar: ${a.waktu_daftar} · Selesai: ${a.waktu_selesai || '-'}</div>
+          </div></div>`;
+                });
+                html += '</div>';
+            }
+            document.getElementById('result').innerHTML = html;
+        }
+    </script>
+</body>
+
+</html>

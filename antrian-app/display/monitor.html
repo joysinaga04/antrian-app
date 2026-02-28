@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Display Antrian — AntrianKu</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/display.css">
+</head>
+
+<body>
+    <div class="display-page">
+        <div class="display-header">
+            <div class="display-title">
+                <div class="display-logo">🏥</div>
+                <div>
+                    <h1>UPT Puskesmas Pariwisata Bukit Lawang</h1>
+                    <div class="display-subtitle">Sistem Antrian Digital</div>
+                </div>
+            </div>
+            <div class="display-clock">
+                <div class="clock-time" id="clock-time">--:--:--</div>
+                <div class="clock-date" id="clock-date">Memuat...</div>
+            </div>
+        </div>
+        <div class="display-main" id="poli-monitors">
+            <!-- Dynamically filled: 1 card per active poli -->
+        </div>
+        <div class="display-ticker"><span class="ticker-text">🏥 Selamat datang di UPT Puskesmas Pariwisata Bukit Lawang
+                — Mohon menunggu hingga nomor antrian Anda dipanggil — Terima kasih atas kesabaran Anda 🙏</span></div>
+    </div>
+    <script src="../js/utils.js"></script>
+    <script src="../js/display.js"></script>
+    <script>Display.init();</script>
+</body>
+
+</html>

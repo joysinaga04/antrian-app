@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daftar Pasien — AntrianKu</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <div class="auth-page">
+        <div class="auth-card animate-slide-up" style="max-width:500px;">
+            <div class="auth-header">
+                <div class="auth-logo">📝</div>
+                <h1>Daftar Pasien Baru</h1>
+                <p>Buat akun untuk mengambil nomor antrian</p>
+            </div>
+            <form id="registerForm" onsubmit="return handleRegister(event)">
+                <div class="form-row">
+                    <div class="form-group"><label>Nama Lengkap</label><input type="text" id="nama" class="form-control"
+                            placeholder="Nama lengkap" required></div>
+                    <div class="form-group"><label>NIK (16 digit)</label><input type="text" id="nik"
+                            class="form-control" placeholder="No. Induk Kependudukan" maxlength="16" required></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>No. HP</label><input type="tel" id="no_hp" class="form-control"
+                            placeholder="08xxxxxxxxxx" required></div>
+                    <div class="form-group"><label>Tanggal Lahir</label><input type="date" id="tanggal_lahir"
+                            class="form-control" required></div>
+                </div>
+                <div class="form-group"><label>Alamat</label><textarea id="alamat" class="form-control" rows="2"
+                        placeholder="Alamat lengkap" required></textarea></div>
+                <hr style="border:none;border-top:1px solid var(--border-light);margin:20px 0;">
+                <div class="form-row">
+                    <div class="form-group"><label>Username</label><input type="text" id="username" class="form-control"
+                            placeholder="Username login" required></div>
+                    <div class="form-group"><label>Password</label><input type="password" id="password"
+                            class="form-control" placeholder="Min. 6 karakter" required></div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block btn-lg">Daftar Sekarang</button>
+            </form>
+            <div class="auth-footer">Sudah punya akun? <a href="login.html">Masuk di sini</a></div>
+        </div>
+    </div>
+    <script src="js/utils.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/dashboard.js"></script>
+    <script>
+        function handleRegister(e) {
+            e.preventDefault();
+            const nik = document.getElementById('nik').value;
+            if (nik.length !== 16) { Utils.showToast('NIK harus 16 digit', 'warning'); return false; }
+            if (Dashboard.findPasienByNik(nik)) { Utils.showToast('NIK sudah terdaftar', 'danger'); return false; }
+            const username = document.getElementById('username').value;
+            const users = Utils.get('users');
+            if (users.find(u => u.username === username)) { Utils.showToast('Username sudah dipakai', 'danger'); return false; }
+            const pasienId = Utils.genId();
+            const userId = Utils.genId();
+            Dashboard.savePasien({ id: pasienId, nik, nama: document.getElementById('nama').value, no_hp: document.getElementById('no_hp').value, alamat: document.getElementById('alamat').value, tanggal_lahir: document.getElementById('tanggal_lahir').value });
+            users.push({ id: userId, nama: document.getElementById('nama').value, role: 'pasien', username, password: Utils.hash(document.getElementById('password').value), pasien_id: pasienId });
+            Utils.set('users', users);
+            Utils.showToast('Registrasi berhasil! Silakan login.', 'success');
+            setTimeout(() => window.location.href = 'login.html', 1200);
+            return false;
+        }
+    </script>
+</body>
+
+</html>

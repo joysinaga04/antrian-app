@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kelola Dokter — AntrianKu</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+</head>
+
+<body>
+    <div class="app-layout">
+        <aside id="sidebar" class="sidebar"></aside>
+        <main class="main-content">
+            <div class="page-header">
+                <h1>👨‍⚕️ Kelola Dokter</h1>
+                <p>Tambah, edit, dan hapus data dokter</p>
+            </div>
+            <div class="toolbar">
+                <div class="search-box"><span class="search-icon">🔍</span><input type="text" id="searchDokter"
+                        placeholder="Cari dokter..." oninput="renderTable()"></div>
+                <button class="btn btn-primary" onclick="openAdd()">+ Tambah Dokter</button>
+            </div>
+            <div class="card p-0">
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nama</th>
+                                <th>Poli</th>
+                                <th>Jadwal</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dokter-table"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+    <div id="modal-dokter" class="modal-overlay" onclick="if(event.target===this)Utils.closeModal('modal-dokter')">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="modal-title">Tambah Dokter</h3><button class="modal-close"
+                    onclick="Utils.closeModal('modal-dokter')">✕</button>
+            </div>
+            <div class="modal-body">
+                <form id="dokterForm" onsubmit="return saveDokter(event)">
+                    <input type="hidden" id="dok-id">
+                    <div class="form-group"><label>Nama Dokter</label><input type="text" id="dok-nama"
+                            class="form-control" placeholder="Dr. ..." required></div>
+                    <div class="form-row">
+                        <div class="form-group"><label>Poli</label><select id="dok-poli" class="form-control"
+                                required></select></div>
+                        <div class="form-group"><label>Jadwal Praktik</label><input type="text" id="dok-jadwal"
+                                class="form-control" placeholder="Senin-Jumat 08:00-12:00" required></div>
+                    </div>
+                    <div class="modal-footer" style="padding:16px 0 0;border:none;"><button type="button"
+                            class="btn btn-secondary" onclick="Utils.closeModal('modal-dokter')">Batal</button><button
+                            type="submit" class="btn btn-primary">Simpan</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <script src="../js/utils.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/dashboard.js"></script>
+    <script>
+        Auth.requireAuth(['admin']); Auth.renderSidebar('admin-dokter'); loadPoliOptions(); renderTable();
+        function loadPoliOptions() { document.getElementById('dok-poli').innerHTML = Utils.get('poli').filter(p => p.status === 'aktif').map(p => `<option value="${p.id}">${p.nama_poli}</option>`).join(''); }
+        function renderTable() {
+            const q = (document.getElementById('searchDokter').value || '').toLowerCase();
+            const dokter = Dashboard.loadDokter().filter(d => !q || d.nama.toLowerCase().includes(q));
+            document.getElementById('dokter-table').innerHTML = dokter.map(d => {
+                const poli = Utils.findPoli(d.poli_id);
+                return `<tr><td><strong>${d.nama}</strong></td><td>${poli ? poli.nama_poli : '-'}</td><td>${d.jadwal}</td>
+        <td><div class="btn-group"><button class="btn btn-sm btn-secondary" onclick="openEdit('${d.id}')">✏️ Edit</button><button class="btn btn-sm btn-danger" onclick="hapus('${d.id}')">🗑️</button></div></td></tr>`;
+            }).join('') || '<tr><td colspan="4" style="text-align:center;padding:24px;color:var(--text-secondary)">Belum ada data dokter</td></tr>';
+        }
+        function openAdd() { document.getElementById('modal-title').textContent = 'Tambah Dokter'; document.getElementById('dokterForm').reset(); document.getElementById('dok-id').value = ''; loadPoliOptions(); Utils.openModal('modal-dokter'); }
+        function openEdit(id) { const d = Utils.findById('dokter', id); if (!d) return; document.getElementById('modal-title').textContent = 'Edit Dokter'; document.getElementById('dok-id').value = d.id; document.getElementById('dok-nama').value = d.nama; loadPoliOptions(); document.getElementById('dok-poli').value = d.poli_id; document.getElementById('dok-jadwal').value = d.jadwal; Utils.openModal('modal-dokter'); }
+        function saveDokter(e) { e.preventDefault(); Dashboard.saveDokter({ id: document.getElementById('dok-id').value || undefined, nama: document.getElementById('dok-nama').value, poli_id: document.getElementById('dok-poli').value, jadwal: document.getElementById('dok-jadwal').value }); Utils.closeModal('modal-dokter'); renderTable(); Utils.showToast('Data dokter berhasil disimpan', 'success'); return false; }
+        function hapus(id) { if (confirm('Yakin hapus dokter ini?')) { Dashboard.deleteDokter(id); renderTable(); Utils.showToast('Dokter dihapus', 'danger'); } }
+    </script>
+</body>
+
+</html>

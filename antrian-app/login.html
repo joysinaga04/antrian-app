@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login — AntrianKu</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <div class="auth-page">
+        <div class="auth-card animate-slide-up">
+            <div class="auth-header">
+                <div class="auth-logo">🏥</div>
+                <h1>Selamat Datang</h1>
+                <p>Masuk ke akun Anda untuk melanjutkan</p>
+            </div>
+            <form id="loginForm" onsubmit="return handleLogin(event)">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" class="form-control" placeholder="Masukkan username" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" class="form-control" placeholder="Masukkan password" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block btn-lg" style="margin-top:8px;">Masuk</button>
+            </form>
+            <div class="auth-footer">
+                Belum punya akun? <a href="register.html">Daftar sebagai pasien</a>
+            </div>
+            <div
+                style="margin-top:20px;padding:16px;background:var(--bg);border-radius:var(--radius-sm);font-size:0.8rem;color:var(--text-secondary);">
+                <strong>Demo Login:</strong><br>
+                Admin: <code>admin</code> / <code>admin123</code><br>
+                Dokter: <code>dr.ahmad</code> / <code>dokter123</code>
+            </div>
+        </div>
+    </div>
+    <script src="js/utils.js"></script>
+    <script src="js/auth.js"></script>
+    <script>
+        if (Auth.isLoggedIn()) {
+            const u = Auth.getCurrentUser();
+            if (u.role === 'admin') window.location.href = 'admin/dashboard.html';
+            else if (u.role === 'dokter') window.location.href = 'dokter/dashboard.html';
+            else window.location.href = 'pasien/ambil-antrian.html';
+        }
+        function handleLogin(e) {
+            e.preventDefault();
+            const res = Auth.login(document.getElementById('username').value, document.getElementById('password').value);
+            if (res.success) {
+                Utils.showToast('Login berhasil! Selamat datang, ' + res.user.nama, 'success');
+                setTimeout(() => {
+                    if (res.user.role === 'admin') window.location.href = 'admin/dashboard.html';
+                    else if (res.user.role === 'dokter') window.location.href = 'dokter/dashboard.html';
+                    else window.location.href = 'pasien/ambil-antrian.html';
+                }, 800);
+            } else { Utils.showToast(res.message, 'danger'); }
+            return false;
+        }
+    </script>
+</body>
+
+</html>
